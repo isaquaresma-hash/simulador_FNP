@@ -280,6 +280,24 @@ def obter_valores_validados(row_or_df):
 def txt_pdf(texto):
     return str(texto).encode('latin-1', 'replace').decode('latin-1')
 
+
+def calcular_simulacao(val_integral, val_d10, val_d25, val_d50, cenario, parcelas, aplicar_50_prop):
+    if cenario == "Desconto 10%":
+        val_base = val_d10
+    elif cenario == "Desconto 25%":
+        val_base = val_d25
+    elif cenario == "Desconto 50%":
+        val_base = val_d50
+    else:
+        val_base = val_integral
+
+    parcelas_validas = parcelas if parcelas and parcelas > 0 else 1
+    valor_negociado = val_base * 0.50 if aplicar_50_prop else val_base
+    economia = val_integral - valor_negociado
+    valor_parcela = valor_negociado / parcelas_validas
+
+    return valor_negociado, valor_parcela, economia
+
 # -----------------------------------------------------------------------------
 # 5. GERADOR DE PDF
 # -----------------------------------------------------------------------------
@@ -561,20 +579,16 @@ with header_actions_col:
         
         desc_50_str_h = st.session_state.get("aplicar_50_prop_sel", "Não")
         aplicar_50_prop_h = (desc_50_str_h == "Sim")
-        
-        meses_vigentes_h = dict(MESES_ANO).get(mes_inicio_nome_h, 12)
-        
-        val_base_h = val_d10_h if cenario_h == "Desconto 10%" else (val_d25_h if cenario_h == "Desconto 25%" else (val_d50_h if cenario_h == "Desconto 50%" else val_integral_h))
-        
-        mensalidade_base_h = val_base_h / 12.0
-        
-        if aplicar_50_prop_h:
-            valor_negociado_h = (mensalidade_base_h * meses_vigentes_h) * 0.50
-        else:
-            valor_negociado_h = mensalidade_base_h * meses_vigentes_h
 
-        economia_h = val_integral_h - valor_negociado_h
-        valor_parcela_h = valor_negociado_h / parcelas_h if parcelas_h > 0 else 0.0
+        valor_negociado_h, valor_parcela_h, economia_h = calcular_simulacao(
+            val_integral=val_integral_h,
+            val_d10=val_d10_h,
+            val_d25=val_d25_h,
+            val_d50=val_d50_h,
+            cenario=cenario_h,
+            parcelas=parcelas_h,
+            aplicar_50_prop=aplicar_50_prop_h
+        )
 
         pop_val_h = str(df_filtrado["População"].iloc[0]) if "População" in df_filtrado.columns else "-"
         rcl_val_h = df_filtrado["RCL"].iloc[0] if "RCL" in df_filtrado.columns else 0.0
@@ -739,25 +753,22 @@ if has_data:
         st.markdown('<div class="badge-filter">4. Desconto 50% extra (Proporcional)?</div>', unsafe_allow_html=True)
         aplicar_50_prop_sel = st.selectbox("", ["Não", "Sim"], key="aplicar_50_prop_sel", label_visibility="collapsed")
 
-    # Cálculos dos Resultados
-    val_base_sel = val_d10 if cenario_calc == "Desconto 10%" else (val_d25 if cenario_calc == "Desconto 25%" else (val_d50 if cenario_calc == "Desconto 50%" else val_integral))
-    
-    meses_vigentes = dict(MESES_ANO).get(mes_inicio_calc, 12)
-    mensalidade_base = val_base_sel / 12.0
-
-    if aplicar_50_prop_sel == "Sim":
-        valor_negociado_final = (mensalidade_base * meses_vigentes) * 0.50
-    else:
-        valor_negociado_final = mensalidade_base * meses_vigentes
-
-    economia_final = val_integral - valor_negociado_final
-    valor_parcela_final = valor_negociado_final / num_parcelas_calc if num_parcelas_calc > 0 else 0.0
+    aplicar_50_prop_bool = (aplicar_50_prop_sel == "Sim")
+    valor_negociado_final, valor_parcela_final, economia_final = calcular_simulacao(
+        val_integral=val_integral,
+        val_d10=val_d10,
+        val_d25=val_d25,
+        val_d50=val_d50,
+        cenario=cenario_calc,
+        parcelas=num_parcelas_calc,
+        aplicar_50_prop=aplicar_50_prop_bool
+    )
 
     st.markdown("<br>", unsafe_allow_html=True)
 
     r_col1, r_col2, r_col3 = st.columns(3)
     with r_col1:
-        st.markdown(f'<div class="res-card-dark"><div class="res-title">VALOR TOTAL DA NEGOCIAÇÃO</div><div class="res-val">R$ {fmt_br(valor_negociado_final)}</div><div class="res-sub">Adesão em {mes_inicio_calc} ({meses_vigentes} meses em 2027)</div></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="res-card-dark"><div class="res-title">VALOR TOTAL DA NEGOCIAÇÃO</div><div class="res-val">R$ {fmt_br(valor_negociado_final)}</div><div class="res-sub">Cenário {cenario_calc} | 50% extra: {aplicar_50_prop_sel}</div></div>', unsafe_allow_html=True)
     with r_col2:
         st.markdown(f'<div class="res-card-blue"><div class="res-title">VALOR DA PARCELA ({num_parcelas_calc}x)</div><div class="res-val">R$ {fmt_br(valor_parcela_final)}</div><div class="res-sub">Valor unitário das parcelas mensais</div></div>', unsafe_allow_html=True)
     with r_col3:
