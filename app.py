@@ -292,7 +292,15 @@ def calcular_simulacao(val_integral, val_d10, val_d25, val_d50, cenario, parcela
         val_base = val_integral
 
     parcelas_validas = parcelas if parcelas and parcelas > 0 else 1
-    valor_negociado = val_base * 0.50 if aplicar_50_prop else val_base
+    tem_desconto = (cenario != "Valor Integral") or bool(aplicar_50_prop)
+
+    if tem_desconto:
+        valor_mensal = val_base / 10.0
+        subtotal = valor_mensal * parcelas_validas
+        valor_negociado = subtotal * 0.50 if aplicar_50_prop else subtotal
+    else:
+        valor_negociado = val_base
+
     economia = val_integral - valor_negociado
     valor_parcela = valor_negociado / parcelas_validas
 
