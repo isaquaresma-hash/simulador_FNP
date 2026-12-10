@@ -360,7 +360,6 @@ def gerar_pdf_simulacao(municipio, uf, porte, cenario, parcelas, val_integral, v
 
     eh_proporcional = (mes_inicio != "Janeiro") or desc_50_prop
 
-    # Se for proporcional (Desconto 50% extra / proporcional)
     if eh_proporcional:
         partes_modalidade = ["Proporcional"]
         if "Desconto" in cenario:
@@ -378,7 +377,6 @@ def gerar_pdf_simulacao(municipio, uf, porte, cenario, parcelas, val_integral, v
             ("Desconto para o Município:", f"R$ {fmt_br(economia)}"),
         ]
     else:
-        # Padrão normal: linha de mês de início removida
         dados = [
             ("Cenário Selecionado:", f"{cenario_pdf}"),
             ("Número de Parcelas:", f"{parcelas}x"),
@@ -568,12 +566,12 @@ with header_actions_col:
         
         val_base_h = val_d10_h if cenario_h == "Desconto 10%" else (val_d25_h if cenario_h == "Desconto 25%" else (val_d50_h if cenario_h == "Desconto 50%" else val_integral_h))
         
-        mensalidade_base_h = val_base_h / parcelas_h if parcelas_h > 0 else 0.0
+        mensalidade_base_h = val_base_h / 12.0
         
         if aplicar_50_prop_h:
             valor_negociado_h = (mensalidade_base_h * meses_vigentes_h) * 0.50
         else:
-            valor_negociado_h = (val_base_h / 12) * meses_vigentes_h
+            valor_negociado_h = mensalidade_base_h * meses_vigentes_h
 
         economia_h = val_integral_h - valor_negociado_h
         valor_parcela_h = valor_negociado_h / parcelas_h if parcelas_h > 0 else 0.0
