@@ -362,9 +362,12 @@ def gerar_pdf_simulacao(municipio, uf, porte, cenario, parcelas, val_integral, v
 
     # Se for proporcional (Desconto 50% extra / proporcional)
     if eh_proporcional:
-        prop_txt = f"Proporcional ({mes_inicio} a Dez/2027)"
+        partes_modalidade = ["Proporcional"]
+        if "Desconto" in cenario:
+            partes_modalidade.append(cenario)
         if desc_50_prop:
-            prop_txt += " + Desconto 50%"
+            partes_modalidade.append("Desconto 50%")
+        prop_txt = " + ".join(partes_modalidade)
 
         dados = [
             ("Cenário Selecionado:", f"{cenario_pdf}"),
