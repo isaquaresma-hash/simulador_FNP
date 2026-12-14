@@ -278,20 +278,34 @@ def obter_valores_validados(row_or_df):
 
 
 def calcular_simulacao(val_integral, val_d10, val_d25, val_d50, cenario, parcelas, aplicar_50_prop):
-    if cenario == "Desconto 10%":
-        val_base = val_d10
-    elif cenario == "Desconto 25%":
-        val_base = val_d25
-    elif cenario == "Desconto 50%":
-        val_base = val_d50
-    else:
-        val_base = val_integral
-
+    """
+    Quando aplicar_50_prop é True (opção 4 = "Sim"):
+      - Valor integral é dividido em 10x (val_integral / 10)
+      - Multiplicado pela quantidade de parcelas selecionadas no item 2
+    Quando aplicar_50_prop é False (opção 4 = "Não"):
+      - Usa o valor base do cenário escolhido no item 1 e divide pelo número de parcelas
+    O mês inicial de adesão não altera os valores numéricos.
+    """
     parcelas_validas = int(parcelas) if parcelas and int(parcelas) > 0 else 1
-    valor_negociado = val_base * 0.50 if aplicar_50_prop else val_base
-    valor_parcela = valor_negociado / parcelas_validas
-    economia = val_integral - valor_negociado
 
+    if aplicar_50_prop:
+        parcela_10x_integral = val_integral / 10.0
+        valor_negociado = parcela_10x_integral * parcelas_validas
+        valor_parcela = valor_negociado / parcelas_validas
+    else:
+        if cenario == "Desconto 10%":
+            val_base = val_d10
+        elif cenario == "Desconto 25%":
+            val_base = val_d25
+        elif cenario == "Desconto 50%":
+            val_base = val_d50
+        else:
+            val_base = val_integral
+
+        valor_negociado = val_base
+        valor_parcela = valor_negociado / parcelas_validas
+
+    economia = val_integral - valor_negociado
     return valor_negociado, valor_parcela, economia
 
 
@@ -546,7 +560,7 @@ if st.session_state.mun_sel != "-":
         df_filtrado = df_filtrado[df_filtrado["UF"] == st.session_state.uf_sel]
     has_data = not df_filtrado.empty
 
-MESES_NOMES = [
+nomes_meses = [
     "Janeiro", "Fevereiro", "Março", "Abril",
     "Maio", "Junho", "Julho", "Agosto",
     "Setembro", "Outubro", "Novembro", "Dezembro"
@@ -737,7 +751,7 @@ if has_data:
 
     with calc_col3:
         st.markdown('<div class="badge-filter">3. Mês Inicial de Adesão:</div>', unsafe_allow_html=True)
-        mes_inicio_calc = st.selectbox("", MESES_NOMES, key="mes_inicio_calc", label_visibility="collapsed")
+        mes_inicio_calc = st.selectbox("", nomes_meses, key="mes_inicio_calc", label_visibility="collapsed")
 
     with calc_col4:
         st.markdown('<div class="badge-filter">4. Desconto 50% extra (Proporcional)?</div>', unsafe_allow_html=True)
@@ -745,7 +759,7 @@ if has_data:
 
     aplicar_50_prop = (aplicar_50_prop_sel == "Sim")
 
-    valor_negociado, valor_parcela, economia = calcular_simulacao(
+    valor_negociado_final, valor_parcela_final, economia_final = calcular_simulacao(
         val_integral=val_integral,
         val_d10=val_d10,
         val_d25=val_d25,
@@ -760,16 +774,16 @@ if has_data:
     r_col1, r_col2, r_col3 = st.columns(3)
     with r_col1:
         st.markdown(
-            f'<div class="res-card-dark"><div class="res-title">VALOR TOTAL DA NEGOCIAÇÃO</div><div class="res-val">R$ {fmt_br(valor_negociado)}</div><div class="res-sub">Cenário {cenario_calc} | 50% extra: {aplicar_50_prop_sel}</div></div>',
+            f'<div class="res-card-dark"><div class="res-title">VALOR TOTAL DA NEGOCIAÇÃO</div><div class="res-val">R$ {fmt_br(valor_negociado_final)}</div><div class="res-sub">Cenário {cenario_calc} | 50% extra: {aplicar_50_prop_sel}</div></div>',
             unsafe_allow_html=True,
         )
     with r_col2:
         st.markdown(
-            f'<div class="res-card-blue"><div class="res-title">VALOR DA PARCELA ({num_parcelas_calc}X)</div><div class="res-val">R$ {fmt_br(valor_parcela)}</div><div class="res-sub">Valor unitário das parcelas mensais</div></div>',
+            f'<div class="res-card-blue"><div class="res-title">VALOR DA PARCELA ({num_parcelas_calc}X)</div><div class="res-val">R$ {fmt_br(valor_parcela_final)}</div><div class="res-sub">Valor unitário das parcelas mensais</div></div>',
             unsafe_allow_html=True,
         )
     with r_col3:
         st.markdown(
-            f'<div class="res-card-green"><div class="res-title">DESCONTO FINAL OBTIDO</div><div class="res-val">R$ {fmt_br(economia)}</div><div class="res-sub">Economia comparada ao valor integral</div></div>',
+            f'<div class="res-card-green"><div class="res-title">DESCONTO FINAL OBTIDO</div><div class="res-val">R$ {fmt_br(economia_final)}</div><div class="res-sub">Economia comparada ao valor integral</div></div>',
             unsafe_allow_html=True,
         )
