@@ -280,18 +280,18 @@ def obter_valores_validados(row_or_df):
 def calcular_simulacao(val_integral, val_d10, val_d25, val_d50, cenario, parcelas, aplicar_50_prop):
     """
     Quando aplicar_50_prop é True (opção 4 = "Sim"):
-      - Valor integral é dividido em 10x (val_integral / 10)
-      - Multiplicado pela quantidade de parcelas selecionadas no item 2
+      - Divide o valor integral por 10 (val_integral / 10)
+      - Multiplica pela quantidade/proporcionalidade selecionada na opção 2 (parcelas_validas)
+      - Aplica -50% (* 0.50)
     Quando aplicar_50_prop é False (opção 4 = "Não"):
-      - Usa o valor base do cenário escolhido no item 1 e divide pelo número de parcelas
+      - Usa o valor base do cenário escolhido na opção 1 e divide pelo número de parcelas
     O mês inicial de adesão não altera os valores numéricos.
     """
     parcelas_validas = int(parcelas) if parcelas and int(parcelas) > 0 else 1
 
     if aplicar_50_prop:
-        parcela_10x_integral = val_integral / 10.0
-        valor_negociado = parcela_10x_integral * parcelas_validas
-        valor_parcela = valor_negociado / parcelas_validas
+        parcela_integral_10 = val_integral / 10.0
+        valor_negociado = (parcela_integral_10 * parcelas_validas) * 0.50
     else:
         if cenario == "Desconto 10%":
             val_base = val_d10
@@ -303,8 +303,8 @@ def calcular_simulacao(val_integral, val_d10, val_d25, val_d50, cenario, parcela
             val_base = val_integral
 
         valor_negociado = val_base
-        valor_parcela = valor_negociado / parcelas_validas
 
+    valor_parcela = valor_negociado / parcelas_validas
     economia = val_integral - valor_negociado
     return valor_negociado, valor_parcela, economia
 
