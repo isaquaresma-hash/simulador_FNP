@@ -149,7 +149,7 @@ def set_bg_hack():
     bin_str = None
     mime_type = "image/jpeg"
     arquivo_fundo = "simulador.png.jpg"
-    
+
     if os.path.exists(arquivo_fundo):
         try:
             with open(arquivo_fundo, "rb") as img_file:
@@ -183,31 +183,31 @@ def set_bg_hack():
         .badge-main { background-color: #334155; color: #FFFFFF !important; padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 0.95rem; display: inline-block; margin-bottom: 8px; }
         .badge-filter { background-color: #475569; color: #FFFFFF !important; padding: 4px 10px; border-radius: 4px; font-weight: 700; font-size: 0.85rem; display: block; margin-bottom: 6px; text-align: left; }
         .badge-light { background-color: #FFFFFF; color: #1A202C !important; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 0.95rem; vertical-align: middle; display: inline-flex; align-items: center; justify-content: center; }
-        
-        .stSelectbox div[data-baseweb="select"] > div { 
-            background-color: #F1F5F9 !important; 
-            color: #0F172A !important; 
-            border-radius: 6px !important; 
-            border: none !important; 
-            min-height: 38px !important; 
-            height: 38px !important; 
+
+        .stSelectbox div[data-baseweb="select"] > div {
+            background-color: #F1F5F9 !important;
+            color: #0F172A !important;
+            border-radius: 6px !important;
+            border: none !important;
+            min-height: 38px !important;
+            height: 38px !important;
         }
-        .info-auto-box { 
-            background-color: #F1F5F9; 
-            color: #0F172A; 
-            font-weight: 800; 
-            text-align: center; 
-            height: 38px; 
+        .info-auto-box {
+            background-color: #F1F5F9;
+            color: #0F172A;
+            font-weight: 800;
+            text-align: center;
+            height: 38px;
             min-height: 38px;
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            border-radius: 6px; 
-            box-shadow: none; 
-            font-size: 0.88rem; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            box-shadow: none;
+            font-size: 0.88rem;
             box-sizing: border-box;
         }
-        
+
         .top-card { background-color: #FFFFFF; padding: 6px 12px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 10px; height: 60px; }
         .icon-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.95rem; font-weight: bold; flex-shrink: 0; }
         .top-card-title { color: #718096 !important; font-size: 0.6rem; font-weight: 800; text-transform: uppercase; line-height: 1; }
@@ -277,11 +277,12 @@ def obter_valores_validados(row_or_df):
     return val_integral, val_d10, val_d25, val_d50
 
 
-def txt_pdf(texto):
-    return str(texto).encode('latin-1', 'replace').decode('latin-1')
-
-
 def calcular_simulacao(val_integral, val_d10, val_d25, val_d50, cenario, parcelas, aplicar_50_prop):
+    """
+    Calcula o valor total negociado, o valor de cada parcela e a economia
+    com base estritamente no cenário (1), no número de parcelas (2) e no
+    desconto extra de 50% (4). O mês inicial não altera os valores numéricos.
+    """
     if cenario == "Desconto 10%":
         val_base = val_d10
     elif cenario == "Desconto 25%":
@@ -291,20 +292,16 @@ def calcular_simulacao(val_integral, val_d10, val_d25, val_d50, cenario, parcela
     else:
         val_base = val_integral
 
-    parcelas_validas = parcelas if parcelas and parcelas > 0 else 1
-    tem_desconto = (cenario != "Valor Integral") or bool(aplicar_50_prop)
-
-    if tem_desconto:
-        valor_mensal = val_base / 10.0
-        subtotal = valor_mensal * parcelas_validas
-        valor_negociado = subtotal * 0.50 if aplicar_50_prop else subtotal
-    else:
-        valor_negociado = val_base
-
-    economia = val_integral - valor_negociado
+    parcelas_validas = int(parcelas) if parcelas and int(parcelas) > 0 else 1
+    valor_negociado = val_base * 0.50 if aplicar_50_prop else val_base
     valor_parcela = valor_negociado / parcelas_validas
+    economia = val_integral - valor_negociado
 
     return valor_negociado, valor_parcela, economia
+
+
+def txt_pdf(texto):
+    return str(texto).encode('latin-1', 'replace').decode('latin-1')
 
 # -----------------------------------------------------------------------------
 # 5. GERADOR DE PDF
@@ -321,7 +318,7 @@ class PDFSimulacao(FPDF):
         else:
             self.set_fill_color(10, 54, 99)
             self.rect(0, 0, 210, 32, "F")
-            
+
         self.set_y(6.0)
         self.set_x(62)
         self.set_font("Arial", "B", 12)
@@ -384,22 +381,15 @@ def gerar_pdf_simulacao(municipio, uf, porte, cenario, parcelas, val_integral, v
     if cenario in ["Desconto 25%", "Desconto 50%"]:
         cenario_pdf = f"{cenario} (Novo Filiado)"
 
-    eh_proporcional = (mes_inicio != "Janeiro") or desc_50_prop
-
-    if eh_proporcional:
-        partes_modalidade = ["Proporcional"]
-        if "Desconto" in cenario:
-            partes_modalidade.append(cenario)
-        if desc_50_prop:
-            partes_modalidade.append("Desconto 50%")
-        prop_txt = " + ".join(partes_modalidade)
-
+    if desc_50_prop:
         dados = [
             ("Cenário Selecionado:", f"{cenario_pdf}"),
-            ("Mês de Início da Adesão:", f"{mes_inicio}"),
-            ("Modalidade Proporcional:", f"{prop_txt}"),
+            ("Número de Parcelas:", f"{parcelas}x"),
+            ("Mês de Início (Informativo):", f"{mes_inicio}"),
+            ("Desconto 50% Extra:", "Sim"),
             ("Valor Integral Anual:", f"R$ {fmt_br(val_integral)}"),
             ("Valor Total da Negociação:", f"R$ {fmt_br(valor_total)}"),
+            ("Valor de Cada Parcela Mensal:", f"R$ {fmt_br(valor_parcela)}"),
             ("Desconto para o Município:", f"R$ {fmt_br(economia)}"),
         ]
     else:
@@ -487,7 +477,7 @@ def gerar_pdf_memoria_calculo(uf, municipio, populacao, rcl, receita_per_capita,
     pdf.set_font("Arial", "", 10)
     pdf.set_text_color(30, 41, 59)
     pdf.cell(0, 5, txt_pdf(f"{rcl_fmt} / {pop_fmt} = {receita_per_capita_fmt} de RCL per capita"), 0, 1, "L")
-    
+
     texto_enquadramento = f"Com a RCL de {rcl_descritiva} e a RCLpc de {receita_per_capita_fmt} (Decil {grupo_rclpc}), o município é enquadrado na tabela da FNP."
     pdf.multi_cell(0, 5, txt_pdf(texto_enquadramento))
 
@@ -561,10 +551,10 @@ if st.session_state.mun_sel != "-":
         df_filtrado = df_filtrado[df_filtrado["UF"] == st.session_state.uf_sel]
     has_data = not df_filtrado.empty
 
-MESES_ANO = [
-    ("Janeiro", 12), ("Fevereiro", 11), ("Março", 10), ("Abril", 9),
-    ("Maio", 8), ("Junho", 7), ("Julho", 6), ("Agosto", 5),
-    ("Setembro", 4), ("Outubro", 3), ("Novembro", 2), ("Dezembro", 1)
+MESES_NOMES = [
+    "Janeiro", "Fevereiro", "Março", "Abril",
+    "Maio", "Junho", "Julho", "Agosto",
+    "Setembro", "Outubro", "Novembro", "Dezembro"
 ]
 
 # -----------------------------------------------------------------------------
@@ -580,13 +570,11 @@ with header_actions_col:
 
     if has_data:
         val_integral_h, val_d10_h, val_d25_h, val_d50_h = obter_valores_validados(df_filtrado)
-        
+
         cenario_h = st.session_state.get("cenario_calc", "Desconto 10%")
         parcelas_h = st.session_state.get("num_parcelas_calc", 12)
         mes_inicio_nome_h = st.session_state.get("mes_inicio_calc", "Janeiro")
-        
-        desc_50_str_h = st.session_state.get("aplicar_50_prop_sel", "Não")
-        aplicar_50_prop_h = (desc_50_str_h == "Sim")
+        aplicar_50_prop_h = (st.session_state.get("aplicar_50_prop_sel", "Não") == "Sim")
 
         valor_negociado_h, valor_parcela_h, economia_h = calcular_simulacao(
             val_integral=val_integral_h,
@@ -595,7 +583,7 @@ with header_actions_col:
             val_d50=val_d50_h,
             cenario=cenario_h,
             parcelas=parcelas_h,
-            aplicar_50_prop=aplicar_50_prop_h
+            aplicar_50_prop=aplicar_50_prop_h,
         )
 
         pop_val_h = str(df_filtrado["População"].iloc[0]) if "População" in df_filtrado.columns else "-"
@@ -614,7 +602,7 @@ with header_actions_col:
             valor_parcela=valor_parcela_h,
             economia=economia_h,
             mes_inicio=mes_inicio_nome_h,
-            desc_50_prop=aplicar_50_prop_h
+            desc_50_prop=aplicar_50_prop_h,
         )
 
         pdf_memoria_bytes = gerar_pdf_memoria_calculo(
@@ -624,7 +612,7 @@ with header_actions_col:
             rcl=rcl_val_h,
             receita_per_capita=receita_per_capita_val_h,
             grupo_rclpc=grupo_rclpc_val_h,
-            val_contribuicao=val_integral_h
+            val_contribuicao=val_integral_h,
         )
 
         with b_col1:
@@ -749,35 +737,44 @@ if has_data:
         cenario_calc = st.selectbox("", opcoes_cenario, key="cenario_calc", label_visibility="collapsed")
 
     with calc_col2:
-        st.markdown('<div class="badge-filter">2. N° de Parcelas:</div>', unsafe_allow_html=True)
-        num_parcelas_calc = st.selectbox("", [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1], key="num_parcelas_calc", label_visibility="collapsed")
+        st.markdown('<div class="badge-filter">2. Nº de Parcelas:</div>', unsafe_allow_html=True)
+        num_parcelas_calc = st.selectbox("", list(range(1, 13)), index=11, key="num_parcelas_calc", label_visibility="collapsed")
 
     with calc_col3:
         st.markdown('<div class="badge-filter">3. Mês Inicial de Adesão:</div>', unsafe_allow_html=True)
-        nomes_meses = [m[0] for m in MESES_ANO]
-        mes_inicio_calc = st.selectbox("", nomes_meses, key="mes_inicio_calc", label_visibility="collapsed")
+        mes_inicio_calc = st.selectbox("", MESES_NOMES, key="mes_inicio_calc", label_visibility="collapsed")
 
     with calc_col4:
         st.markdown('<div class="badge-filter">4. Desconto 50% extra (Proporcional)?</div>', unsafe_allow_html=True)
         aplicar_50_prop_sel = st.selectbox("", ["Não", "Sim"], key="aplicar_50_prop_sel", label_visibility="collapsed")
 
-    aplicar_50_prop_bool = (aplicar_50_prop_sel == "Sim")
-    valor_negociado_final, valor_parcela_final, economia_final = calcular_simulacao(
+    aplicar_50_prop = (aplicar_50_prop_sel == "Sim")
+
+    valor_negociado, valor_parcela, economia = calcular_simulacao(
         val_integral=val_integral,
         val_d10=val_d10,
         val_d25=val_d25,
         val_d50=val_d50,
         cenario=cenario_calc,
         parcelas=num_parcelas_calc,
-        aplicar_50_prop=aplicar_50_prop_bool
+        aplicar_50_prop=aplicar_50_prop,
     )
 
     st.markdown("<br>", unsafe_allow_html=True)
 
     r_col1, r_col2, r_col3 = st.columns(3)
     with r_col1:
-        st.markdown(f'<div class="res-card-dark"><div class="res-title">VALOR TOTAL DA NEGOCIAÇÃO</div><div class="res-val">R$ {fmt_br(valor_negociado_final)}</div><div class="res-sub">Cenário {cenario_calc} | 50% extra: {aplicar_50_prop_sel}</div></div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="res-card-dark"><div class="res-title">VALOR TOTAL DA NEGOCIAÇÃO</div><div class="res-val">R$ {fmt_br(valor_negociado)}</div><div class="res-sub">Cenário {cenario_calc} | 50% extra: {aplicar_50_prop_sel}</div></div>',
+            unsafe_allow_html=True,
+        )
     with r_col2:
-        st.markdown(f'<div class="res-card-blue"><div class="res-title">VALOR DA PARCELA ({num_parcelas_calc}x)</div><div class="res-val">R$ {fmt_br(valor_parcela_final)}</div><div class="res-sub">Valor unitário das parcelas mensais</div></div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="res-card-blue"><div class="res-title">VALOR DA PARCELA ({num_parcelas_calc}X)</div><div class="res-val">R$ {fmt_br(valor_parcela)}</div><div class="res-sub">Valor unitário das parcelas mensais</div></div>',
+            unsafe_allow_html=True,
+        )
     with r_col3:
-        st.markdown(f'<div class="res-card-green"><div class="res-title">DESCONTO FINAL OBTIDO</div><div class="res-val">R$ {fmt_br(economia_final)}</div><div class="res-sub">Economia comparada ao valor integral</div></div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="res-card-green"><div class="res-title">DESCONTO FINAL OBTIDO</div><div class="res-val">R$ {fmt_br(economia)}</div><div class="res-sub">Economia comparada ao valor integral</div></div>',
+            unsafe_allow_html=True,
+        )
